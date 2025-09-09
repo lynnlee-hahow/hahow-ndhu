@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>商管冒險王｜六大地圖完課任務 XP 值回報表</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+  <style>
+    body { font-family: "Microsoft JhengHei", sans-serif; margin: 20px; background: #f8fafc; color: #1e293b; }
+    h1 { font-size: 24px; margin-bottom: 16px; }
+    .card { background: white; padding: 16px; margin-bottom: 20px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    .row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    input, select, button { padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; }
+    button { cursor: pointer; background: #3b82f6; color: white; border: none; }
+    button:hover { background: #2563eb; }
+    .btn-secondary { background: #0f172a; }
+    .btn-secondary:hover { background: #0b1222; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const MAP_OPTIONS = [
+      "基礎村｜職場技能課程",
+      "策略高原｜經營管理課程",
+      "數據未來城｜Excel 或數據課程",
+      "市場叢林｜行銷或簡報課程",
+      "語言迷宮｜英／日／韓語課程",
+      "永續之森｜《怪咖系列》紀錄片"
+    ];
+
+    const FORM_ACTION = "https://docs.google.com/forms/d/e/1FAIpQLSdr1MJGSJFpISkcxIGSjr0kdqR6n5-W9pyrXSlNqA1Jz8EqRg/formResponse";
+    const FORM_MAP = {
+      name:     "entry.1428639882",
+      email:    "entry.750911093",
+      dept:     "entry.370100859",
+      base:     "entry.19893889",
+      strategy: "entry.1378007909",
+      data:     "entry.690553821",
+      marketing:"entry.94002958",
+      language: "entry.1565486781",
+      esg:      "entry.1513847827"
+    };
+
+    const UPLOAD_BASE_URL =
+      "https://docs.google.com/forms/d/e/1FAIpQLSdr1MJGSJFpISkcxIGSjr0kdqR6n5-W9pyrXSlNqA1Jz8EqRg/viewform?usp=pp_url";
+
+    function App() {
+      const [student, setStudent] = React.useState({ name: "", email: "", dept: "" });
+      const [tasks, setTasks] = React.useState([{ type: MAP_OPTIONS[0], count: 1 }]);
+
+      const counts = React.useMemo(() => {
+        const c = { base: 0, strategy: 0, data: 0, marketing: 0, language: 0, esg: 0 };
+        tasks.forEach(t => {
+          const n = Math.max(0, parseInt(t.count || 0));
+          if (t.type.includes("基礎村")) c.base += n;
+          else if (t.type.includes("策略高原")) c.strategy += n;
+          else if (t.type.includes("數據未來城")) c.data += n;
+          else if (t.type.includes("市場叢林")) c.marketing += n;
+          else if (t.type.includes("語言迷宮")) c.language += n;
+          else if (t.type.includes("永續之森")) c.esg += n;
+        });
+        return c;
+      }, [tasks]);
+
+      const addTask = () => setTasks(prev => [...prev, { type: MAP_OPTIONS[0], count: 1 }]);
+      const updateTask = (i, key, value) => {
+        const next = [...tasks];
+        next[i][key] = key === "count" ? Math.max(0, parseInt(value || 0)) : value;
+        setTasks(next);
+      };
+      const removeTask = (i) => setTasks(prev => prev.filter((_, idx) => idx !== i));
+
+      const submitThenOpenUpload = () => {
+        if (!student.name || !student.email || !student.dept) {
+          alert("請先填寫：姓名、Email、系所。");
+          return;
+        }
+
+        const form = document.createElement("form");
+        form.action = FORM_ACTION;
+        form.method = "POST";
+        form.target = "_blank";
+
+        const add = (name, value) => {
+          const input = document.createElement("input");
+          input.type = "hidden";
+          input.name = name;
+          input.value = value;
+          form.appendChild(input);
+        };
+
+        add(FORM_MAP.name, student.name);
+        add(FORM_MAP.email, student.email);
+        add(FORM_MAP.dept, student.dept);
+        add(FORM_MAP.base, counts.base);
+        add(FORM_MAP.strategy, counts.strategy);
+        add(FORM_MAP.data, counts.data);
+        add(FORM_MAP.marketing, counts.marketing);
+        add(FORM_MAP.language, counts.language);
+        add(FORM_MAP.esg, counts.esg);
+
+        document.body.appendChild(form);
+        form.submit();
+        form.remove();
+
+        const url =
+          `${UPLOAD_BASE_URL}` +
+          `&${encodeURIComponent(FORM_MAP.name)}=${encodeURIComponent(student.name)}` +
+          `&${encodeURIComponent(FORM_MAP.email)}=${encodeURIComponent(student.email)}` +
+          `&${encodeURIComponent(FORM_MAP.dept)}=${encodeURIComponent(student.dept)}`;
+        window.open(url, "_blank");
+
+        alert("✅ 已送出數據至 Google 表單，並開啟檔案上傳頁。");
+      };
+
+      return (
+        <div>
+          <h1>📘 商管冒險王｜六大地圖完課任務 XP 值回報表</h1>
+
+          <div className="card">
+            <h2>學生資料</h2>
+            <div className="row">
+              <input placeholder="姓名" value={student.name}
+                     onChange={e => setStudent({ ...student, name: e.target.value })} />
+              <input placeholder="Email" value={student.email}
+                     onChange={e => setStudent({ ...student, email: e.target.value })} />
+              <input placeholder="系所" value={student.dept}
+                     onChange={e => setStudent({ ...student, dept: e.target.value })} />
+            </div>
+          </div>
+
+          <div className="card">
+            <h2>六大地圖完成主題</h2>
+            {tasks.map((t, i) => (
+              <div key={i} className="row">
+                <select value={t.type} onChange={e => updateTask(i, "type", e.target.value)}>
+                  {MAP_OPTIONS.map(opt => <option key={opt}>{opt}</option>)}
+                </select>
+                <input type="number" min="0" value={t.count}
+                       onChange={e => updateTask(i, "count", e.target.value)} />
+                {tasks.length > 1 && (
+                  <button className="btn-secondary" type="button" onClick={() => removeTask(i)}>刪除</button>
+                )}
+              </div>
+            ))}
+            <button type="button" onClick={addTask}>➕ 新增主題行</button>
+          </div>
+
+          <div className="card">
+            <h2>送出資料</h2>
+            <button type="button" onClick={submitThenOpenUpload}>🚀 送出並開啟檔案上傳頁</button>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
