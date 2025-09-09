@@ -18,12 +18,14 @@
     button:hover { background: #2563eb; }
     .btn-secondary { background: #0f172a; }
     .btn-secondary:hover { background: #0b1222; }
+    small { color: #64748b; }
   </style>
 </head>
 <body>
   <div id="root"></div>
 
   <script type="text/babel">
+    // 六大地圖選項（顯示用途）
     const MAP_OPTIONS = [
       "基礎村｜職場技能課程",
       "策略高原｜經營管理課程",
@@ -33,8 +35,12 @@
       "永續之森｜《怪咖系列》紀錄片"
     ];
 
-    const FORM_ACTION = "https://docs.google.com/forms/d/e/1FAIpQLSdr1MJGSJFpISkcxIGSjr0kdqR6n5-W9pyrXSlNqA1Jz8EqRg/formResponse";
-    const FORM_MAP = {
+    // Google 表單：使用「預先填寫連結 viewform?usp=pp_url」作為基底
+    const PREFILL_BASE_URL =
+      "https://docs.google.com/forms/d/e/1FAIpQLSdr1MJGSJFpISkcxIGSjr0kdqR6n5-W9pyrXSlNqA1Jz8EqRg/viewform?usp=pp_url";
+
+    // 各欄位 entry 對應
+    const ENTRY = {
       name:     "entry.1428639882",
       email:    "entry.750911093",
       dept:     "entry.370100859",
@@ -46,13 +52,11 @@
       esg:      "entry.1513847827"
     };
 
-    const UPLOAD_BASE_URL =
-      "https://docs.google.com/forms/d/e/1FAIpQLSdr1MJGSJFpISkcxIGSjr0kdqR6n5-W9pyrXSlNqA1Jz8EqRg/viewform?usp=pp_url";
-
     function App() {
       const [student, setStudent] = React.useState({ name: "", email: "", dept: "" });
       const [tasks, setTasks] = React.useState([{ type: MAP_OPTIONS[0], count: 1 }]);
 
+      // 彙總六大地圖堂數（用於帶入表單）
       const counts = React.useMemo(() => {
         const c = { base: 0, strategy: 0, data: 0, marketing: 0, language: 0, esg: 0 };
         tasks.forEach(t => {
@@ -75,47 +79,25 @@
       };
       const removeTask = (i) => setTasks(prev => prev.filter((_, idx) => idx !== i));
 
-      const submitThenOpenUpload = () => {
+      // 直接開啟 Google 表單「預先填寫頁」，帶入所有欄位，學生在表單頁面檢查＋上傳檔案後提交
+      const openPrefilledGoogleForm = () => {
         if (!student.name || !student.email || !student.dept) {
           alert("請先填寫：姓名、Email、系所。");
           return;
         }
+        const params = new URLSearchParams();
+        params.set(ENTRY.name, student.name);
+        params.set(ENTRY.email, student.email);
+        params.set(ENTRY.dept, student.dept);
+        params.set(ENTRY.base, counts.base);
+        params.set(ENTRY.strategy, counts.strategy);
+        params.set(ENTRY.data, counts.data);
+        params.set(ENTRY.marketing, counts.marketing);
+        params.set(ENTRY.language, counts.language);
+        params.set(ENTRY.esg, counts.esg);
 
-        const form = document.createElement("form");
-        form.action = FORM_ACTION;
-        form.method = "POST";
-        form.target = "_blank";
-
-        const add = (name, value) => {
-          const input = document.createElement("input");
-          input.type = "hidden";
-          input.name = name;
-          input.value = value;
-          form.appendChild(input);
-        };
-
-        add(FORM_MAP.name, student.name);
-        add(FORM_MAP.email, student.email);
-        add(FORM_MAP.dept, student.dept);
-        add(FORM_MAP.base, counts.base);
-        add(FORM_MAP.strategy, counts.strategy);
-        add(FORM_MAP.data, counts.data);
-        add(FORM_MAP.marketing, counts.marketing);
-        add(FORM_MAP.language, counts.language);
-        add(FORM_MAP.esg, counts.esg);
-
-        document.body.appendChild(form);
-        form.submit();
-        form.remove();
-
-        const url =
-          `${UPLOAD_BASE_URL}` +
-          `&${encodeURIComponent(FORM_MAP.name)}=${encodeURIComponent(student.name)}` +
-          `&${encodeURIComponent(FORM_MAP.email)}=${encodeURIComponent(student.email)}` +
-          `&${encodeURIComponent(FORM_MAP.dept)}=${encodeURIComponent(student.dept)}`;
+        const url = PREFILL_BASE_URL + "&" + params.toString();
         window.open(url, "_blank");
-
-        alert("✅ 已送出數據至 Google 表單，並開啟檔案上傳頁。");
       };
 
       return (
@@ -149,11 +131,13 @@
               </div>
             ))}
             <button type="button" onClick={addTask}>➕ 新增主題行</button>
+            <div><small>填「堂數」即可：系統會自動彙總帶入表單。</small></div>
           </div>
 
           <div className="card">
             <h2>送出資料</h2>
-            <button type="button" onClick={submitThenOpenUpload}>🚀 送出並開啟檔案上傳頁</button>
+            <p><small>按下按鈕後，會開啟 Google 表單的填寫頁並自動帶入你的資料與堂數；請在表單頁面上傳檔案並按提交。</small></p>
+            <button type="button" onClick={openPrefilledGoogleForm}>🚀 前往 Google 表單（預先填寫）</button>
           </div>
         </div>
       );
